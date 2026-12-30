@@ -9,6 +9,8 @@ __pycache__/
 env/
 node_modules/
 web/dist/
+web/public/digits.onnx
+web/public/samples.*
 checkpoints/
 *.log
 venv/

@@ -2,11 +2,15 @@
   "name": "mnist-web",
   "private": true,
   "type": "module",
-  "scripts": { "build": "vite build", "dev": "vite" },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^6.0.2",
     "@fontsource-variable/space-grotesk": "^6.0.2",
     "lucide-react": "^1.97.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

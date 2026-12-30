@@ -4,6 +4,7 @@ import { ArrowUpRight, Grid2X2, Info, Moon, Sun, X } from 'lucide-react'
 import '@fontsource-variable/space-grotesk'
 import '@fontsource-variable/jetbrains-mono'
 import Drawing, { paint } from './Drawing'
+import { predict, metrics } from './inference'
 import './style.css'
 
 const models = {
@@ -56,34 +57,22 @@ function Compare() {
   const [status, setStatus] = useState('')
   const request = useRef(null)
 
-  async function analyze(sample, png) {
+  async function analyze(sample, canvas) {
     request.current?.abort()
     setResult(null)
     setStatus('')
-    if (sample === null && !png) return
+    if (sample === null && !canvas) return
     const controller = new AbortController()
     request.current = controller
     setStatus('Analyzing…')
     try {
-      const response = await fetch(sample === null ? '/api/predict' : '/api/sample/' + sample, {
-        signal: controller.signal,
-        ...(png && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ png }) }),
-      })
-      if (!response.ok) {
-        if (response.status === 404) {
-          const { detail } = await response.json()
-          if (!controller.signal.aborted) setStatus(detail)
-          return
-        }
-        throw new Error()
-      }
-      const data = await response.json()
+      const data = await predict(sample, canvas, controller.signal)
       if (!controller.signal.aborted) {
         setResult(data)
         setStatus('')
       }
-    } catch {
-      if (!controller.signal.aborted) setStatus('Analysis failed. Try another stroke or sample.')
+    } catch (error) {
+      if (!controller.signal.aborted) setStatus(error.message || 'Analysis failed. Try another stroke or sample.')
     }
   }
 
@@ -96,7 +85,7 @@ function Compare() {
     <span role="status">{status}</span>
     <div className="workspace">
       <Drawing result={result} pending={status === 'Analyzing…'}
-        onChange={png => analyze(null, png)} onSample={sample => analyze(sample)} />
+        onChange={canvas => analyze(null, canvas)} onSample={sample => analyze(sample)} />
       {Object.keys(models).map(model =>
         <Prediction key={model} model={model} result={result?.[model]} pixels={result?.pixels} />)}
     </div>
@@ -110,11 +99,11 @@ function Compare() {
 
 function ModelDetails() {
   const dialog = useRef(null)
-  const [metrics, setMetrics] = useState(null)
+  const [scores, setMetrics] = useState(null)
   function open() {
     dialog.current.showModal()
-    if (!metrics) {
-      fetch('/api/metrics').then(response => response.json()).then(setMetrics).catch(() => setMetrics(false))
+    if (!scores) {
+      metrics().then(setMetrics).catch(() => setMetrics(false))
     }
   }
   return <>
@@ -125,12 +114,12 @@ function ModelDetails() {
         <button aria-label="Close model details" onClick={() => dialog.current.close()}><X /></button>
       </div>
       <p>Results on 10,000 MNIST test images after 10 training epochs.</p>
-      {metrics === false && <p role="alert">Metrics unavailable.</p>}
+      {scores === false && <p role="alert">Metrics unavailable.</p>}
       <div className="models">
       {Object.entries(models).map(([model, info]) => <section className="card" key={model}>
         <h2>{model} · {info.name}</h2>
         <p>{info.description}</p>
-        <dl>{Object.entries(metrics?.[model] ?? {}).map(([label, value]) =>
+        <dl>{Object.entries(scores?.[model] ?? {}).map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{percent(value)}</dd></div>)}</dl>
         <h3>{info.method}</h3>
         <p>{model === 'CNN'

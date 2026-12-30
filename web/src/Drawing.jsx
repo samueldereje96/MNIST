@@ -106,7 +106,7 @@ export default function Drawing({ result, pending, onChange, onSample }) {
   }
 
   function submit() {
-    onChange(canvas.current.toDataURL('image/png').split(',')[1])
+    onChange(canvas.current)
   }
 
   function clear() {

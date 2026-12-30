@@ -1,5 +1,7 @@
 # MNIST Digit Recognition
 
+**[Try the Live Demo](https://mnist-digit-recognition.vercel.app/)**
+
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
@@ -63,6 +65,18 @@ python -m uvicorn app:app --port 8000
 ```
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The first training run downloads MNIST to `data/` and saves the weights and metrics to `checkpoints/`. For subsequent sessions, run just the Uvicorn command. To retrain a single model, use `python -m runs.runCNN` or `python -m runs.runMLP`.
+
+## Browser Build
+
+The live demo runs both models and their explanations in the browser using ONNX Runtime Web. Drawings stay on your device. To build the same static site after training, export the checkpoints and test samples, then build the frontend in browser mode.
+
+```sh
+python -m pip install onnx==1.24.0
+python -m runs.export_browser
+npm run build --prefix web -- --mode browser
+```
+
+Serve `web/dist` from the root of a static site. The browser build uses the same trained weights and SHAP reference images as the local Python app.
 
 ## How the Comparison Works
 
