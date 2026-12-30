@@ -1,63 +1,73 @@
-# MNIST Classification: MLP Vs CNN
+# MNIST Digit Recognition
 
-This project demonstrates handwritten digit classification using two architectures, namely:
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![SHAP](https://img.shields.io/badge/SHAP-673AB7?style=flat-square)
 
-1) **Multi-Layer Perceptron (MLP)**: This is just for our baseline
-2) **Convolutional Neural Network**: This is our main model
+Draw a digit and see how two PyTorch models read the same handwriting. Compare all ten softmax probabilities and see which strokes influenced each prediction.
 
-The goal of this project is to compare the performance between these two architectures.
+[![15-second demo showing the canvas, predictions, heatmaps, and model details](web/demo.gif)](web/demo.mp4)
 
-## Folder Structure
+[Full-resolution video](web/demo.mp4) · [Desktop screenshot](web/preview.png) · [Mobile screenshot](web/mobile.png) · [Run locally](#run-locally)
 
-This project is organized as follows:
-```
-MNIST/
-├── models/ # MLP and CNN model definitions
-├── trainers/ # Training scripts for both models
-├── utils/ # Data loader, evaluation utilities
-├── cm/ # Confusion matrix plots (final results)
-├── README.md
-├── runs # This runs the specific model training
-├── requirements.txt
-└── .gitignore
-```
-## Setup Instructions
-1) Clone the repo using the following command
-```
+The opening image is a handwritten **3** from the MNIST test set. The convolutional neural network (CNN) predicts **8** with 97.80% confidence. The multilayer perceptron (MLP) predicts **3** with 99.29% confidence.
+
+Draw over the sample to start fresh. Predictions update after each stroke. Try adding a crossbar to a **7**, then use **Undo** to compare the results.
+
+## Test Results
+
+The CNN made 147 fewer errors on the 10,000-image MNIST test set. Open **Model details** using the info icon to see the metrics for the models currently loaded.
+
+| Model | Accuracy | Errors | Macro F1 | Confusion matrix |
+| --- | ---: | ---: | ---: | --- |
+| CNN | 98.92% | 108 | 98.91% | [View](cm/CNN/cm_CNN.png) |
+| MLP | 97.39% | 261 | 97.38% | [View](cm/MLP/cm_MLP.png) |
+
+## Run Locally
+
+Use Python 3.12 and Node.js 24. Run these commands from the repository root.
+
+```sh
 git clone https://github.com/samueldereje96/MNIST.git
 cd MNIST
+python -m venv env
 ```
-2) Create a virtual environment
+
+Activate the environment with `env\Scripts\Activate.ps1` in PowerShell or `source env/bin/activate` on macOS or Linux.
+
+Choose one [PyTorch installation](https://pytorch.org/get-started/previous-versions/) for your hardware. The training script selects CUDA when available.
+
+```sh
+# CPU
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+
+# CUDA 13
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu130
 ```
-python -m venv env # it could be venv or the name of your choice
-# If your OS is Windows
-env\Scripts\activate
-# If you are using Linux
-source env/bin/activate
-```
-3) Then install the `requirements.txt` using
-```
+
+Install the remaining dependencies, train both models, and build the web interface.
+
+```sh
 python -m pip install -r requirements.txt
+python -m runs.train
+npm ci --prefix web
+npm run build --prefix web
+python -m uvicorn app:app --port 8000
 ```
-4) Install PyTorch based on your system. For this repo, the Torch version is 2.10 and it works for CUDA 13
 
-## Training and Evaluation
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The first training run downloads MNIST to `data/` and saves the weights and metrics to `checkpoints/`. For subsequent sessions, run just the Uvicorn command. To retrain a single model, use `python -m runs.runCNN` or `python -m runs.runMLP`.
 
-To train the models, use the following commands:
-```
-python -m runs.runMLP # for the MLP
-python -m runs.runCNN # for the CNN
-```
-Both scripts run the training and evaluation and the confusion matirx is finally stored at the `cm` directory. Here are the comparisons between the two models
-![Confusion Matrix for MLP](cm/MLP/cm_MLP.png)
-![Confusion Matrix for CNN](cm/CNN/cm_CNN.png)
+## How the Comparison Works
 
-# Future Works
-- Include inference
-- Add a React-based user interface that has a Python backend
+- **Input.** The canvas sends only the ink. The server fits it inside a 20 × 20 box, centers its mass on a 28 × 28 grid, and applies the training normalization. MNIST samples use their original pixels.
+- **CNN.** Two convolutional layers learn local shapes. Grad-CAM uses gradients from the second convolution to highlight regions that favor the predicted digit.
+- **MLP.** Three hidden layers process the flattened pixels. Deep SHAP compares the drawing with 64 training images to estimate each pixel's influence on the predicted digit.
 
-# References
-- PyTorch Documentation
-- MNIST Dataset
-- Scikit Learn Documentation
-- Seaborn and Matplotlib documentation
+**Orange favors the predicted digit.** In the SHAP map, **blue counts against the predicted digit**. Stronger colors indicate greater influence within that map.
+
+The maps explain the winning class scores before softmax. Each map uses its own color scale. The probabilities describe how the model distributes its confidence across digits, and handwritten inputs can differ from the test set.
+
+Both models train for 10 epochs using Adam with a learning rate of 0.001 and batches of 64. A seeded split assigns 48,000 images to training and 12,000 to validation. Results can vary across hardware and runs.
