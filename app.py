@@ -1,5 +1,6 @@
 import base64
 import binascii
+import random
 from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
@@ -46,6 +47,10 @@ def preprocess(png):
     return torch.tensor(np.asarray(centered))
 
 
+def normalize(pixels):
+    return (pixels.float().reshape(-1, 1, 28, 28) / 255 - 0.1307) / 0.3081
+
+
 def grad_cam(model, image):
     features = model.features(image)
     scores = model.classify(features)
@@ -83,8 +88,17 @@ class Predictor:
         model.load_state_dict(checkpoint["weights"])
         return model.eval(), checkpoint
 
+    @torch.inference_mode()
+    def disagreements(self, samples):
+        # Only the selected sample needs heatmaps.
+        matches = []
+        for batch in samples.data.split(512):
+            images = normalize(batch)
+            matches.append(self.cnn(images).argmax(1) != self.mlp(images).argmax(1))
+        return torch.cat(matches).nonzero().flatten().tolist()
+
     def predict(self, pixels):
-        image = (pixels.float().view(1, 1, 28, 28) / 255 - 0.1307) / 0.3081
+        image = normalize(pixels)
         with self.lock:
             with torch.no_grad():
                 cnn_scores, mlp_scores = self.cnn(image), self.mlp(image)
@@ -108,6 +122,7 @@ class Predictor:
 async def lifespan(app):
     app.state.predictor = Predictor()
     app.state.samples = MNIST(ROOT / "data", train=False)
+    app.state.disagreements = app.state.predictor.disagreements(app.state.samples)
     yield
 
 
@@ -123,12 +138,22 @@ def predict(drawing: Drawing):
     return app.state.predictor.predict(preprocess(drawing.png))
 
 
+@app.get("/api/sample/disagreement")
+def disagreement(exclude: int | None = None):
+    indices = app.state.disagreements
+    if not indices:
+        raise HTTPException(404, "Both models agree on every test image.")
+    choices = [index for index in indices if index != exclude]
+    return sample(random.choice(choices or indices))
+
+
 @app.get("/api/sample/{index}")
 def sample(index: int):
     samples = app.state.samples
     if not 0 <= index < len(samples):
         raise HTTPException(404, "Sample not found.")
-    return app.state.predictor.predict(samples.data[index])
+    prediction = app.state.predictor.predict(samples.data[index])
+    return {**prediction, "index": index, "label": samples.targets[index].item()}
 
 
 @app.get("/api/metrics")

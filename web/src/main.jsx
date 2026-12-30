@@ -52,26 +52,31 @@ function Prediction({ model, result, pixels }) {
 }
 
 function Compare() {
-  const [sample, setSample] = useState(18)
   const [result, setResult] = useState(null)
   const [status, setStatus] = useState('')
   const request = useRef(null)
 
-  async function analyze(index, png) {
+  async function analyze(sample, png) {
     request.current?.abort()
-    setSample(index)
     setResult(null)
     setStatus('')
-    if (index === null && !png) return
+    if (sample === null && !png) return
     const controller = new AbortController()
     request.current = controller
     setStatus('Analyzing…')
     try {
-      const response = await fetch(index === null ? '/api/predict' : '/api/sample/' + index, {
+      const response = await fetch(sample === null ? '/api/predict' : '/api/sample/' + sample, {
         signal: controller.signal,
         ...(png && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ png }) }),
       })
-      if (!response.ok) throw new Error()
+      if (!response.ok) {
+        if (response.status === 404) {
+          const { detail } = await response.json()
+          if (!controller.signal.aborted) setStatus(detail)
+          return
+        }
+        throw new Error()
+      }
       const data = await response.json()
       if (!controller.signal.aborted) {
         setResult(data)
@@ -83,15 +88,15 @@ function Compare() {
   }
 
   useEffect(() => {
-    analyze(sample)
+    analyze(18)
     return () => request.current?.abort()
   }, [])
 
   return <>
     <span role="status">{status}</span>
     <div className="workspace">
-      <Drawing sample={sample} result={result} pending={status === 'Analyzing…'}
-        onChange={png => analyze(null, png)} onSample={index => analyze(index)} />
+      <Drawing result={result} pending={status === 'Analyzing…'}
+        onChange={png => analyze(null, png)} onSample={sample => analyze(sample)} />
       {Object.keys(models).map(model =>
         <Prediction key={model} model={model} result={result?.[model]} pixels={result?.pixels} />)}
     </div>

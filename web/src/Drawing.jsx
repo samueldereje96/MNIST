@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Shuffle, Trash2, Undo2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, GitCompare, Shuffle, Trash2, Undo2 } from 'lucide-react'
 
 export function paint(canvas, pixels, heat) {
   const context = canvas.getContext('2d')
@@ -15,7 +15,47 @@ export function paint(canvas, pixels, heat) {
   context.putImageData(image, 0, 0)
 }
 
-export default function Drawing({ sample, result, pending, onChange, onSample }) {
+function SamplePicker({ disabled, onSelect }) {
+  const [open, setOpen] = useState(false)
+  const picker = useRef(null)
+  const trigger = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    function dismiss(event) {
+      if (!picker.current.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [open])
+
+  function select(choice) {
+    setOpen(false)
+    trigger.current.focus()
+    onSelect(choice)
+  }
+
+  return <div className="picker" ref={picker}
+    onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}
+    onKeyDown={event => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        trigger.current.focus()
+      }
+    }}>
+    <button ref={trigger} className="primary" disabled={disabled} aria-expanded={open}
+      onClick={() => setOpen(!open)}>Sample <ChevronDown /></button>
+    {open && <div className="options">
+      <button onClick={() => select(Math.floor(Math.random() * 10000))}><Shuffle />Random sample</button>
+      <button onClick={() => select('disagreement')}><GitCompare />Disagreements</button>
+    </div>}
+  </div>
+}
+
+export default function Drawing({ result, pending, onChange, onSample }) {
+  const sample = result?.index ?? null
   const canvas = useRef(null)
   const stroke = useRef(null)
   const [history, setHistory] = useState([])
@@ -84,9 +124,18 @@ export default function Drawing({ sample, result, pending, onChange, onSample })
     else submit()
   }
 
+  function selectSample(choice) {
+    clear()
+    if (choice === 'disagreement' && sample !== null) {
+      onSample('disagreement?exclude=' + sample)
+    } else {
+      onSample(choice)
+    }
+  }
+
   return <section className="card drawing">
     <div className="heading">
-      <h2>Draw a digit</h2>
+      <h2>{sample === null ? 'Draw a digit' : <>MNIST label <strong>{result.label}</strong></>}</h2>
       <div className="preview">
         <span>28 × 28</span>
         <canvas width="28" height="28" aria-label="Model input"
@@ -107,10 +156,7 @@ export default function Drawing({ sample, result, pending, onChange, onSample })
     <div className="controls">
       <button disabled={drawing || !history.length} onClick={undo}><Undo2 />Undo</button>
       <button disabled={drawing || (!history.length && sample === null)} onClick={clear}><Trash2 />Clear</button>
-      <button className="primary" disabled={drawing || pending} onClick={() => {
-        clear()
-        onSample(Math.floor(Math.random() * 10000))
-      }}><Shuffle />Sample</button>
+      <SamplePicker disabled={drawing || pending} onSelect={selectSample} />
     </div>
   </section>
 }
