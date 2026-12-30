@@ -9,22 +9,26 @@
 
 Draw a digit and see how two PyTorch models read the same handwriting. Compare all ten softmax probabilities and see which strokes influenced each prediction.
 
-[![15-second demo showing the canvas, predictions, heatmaps, and model details](web/demo.gif)](web/demo.mp4)
-
-[Full-resolution video](web/demo.mp4) · [Desktop screenshot](web/preview.png) · [Mobile screenshot](web/mobile.png) · [Run locally](#run-locally)
+![15-second walkthrough of the drawing canvas, disagreement samples, and dark mode](web/demo.gif)
 
 The opening image is a handwritten **3** from the MNIST test set. The convolutional neural network (CNN) predicts **8** with 97.80% confidence. The multilayer perceptron (MLP) predicts **3** with 99.29% confidence.
 
-Draw over the sample to start fresh. Predictions update after each stroke. Try adding a crossbar to a **7**, then use **Undo** to compare the results.
+Choose **Sample → Disagreements** to explore the 286 test images where these models predict different digits. The **MNIST label** above the canvas shows the dataset's answer. **Random sample** draws from the entire test set.
+
+Start drawing to replace the sample. The label disappears and predictions update after each stroke. Use **Undo** to restore the previous drawing or sample. Dark mode switches the canvas to white ink on a black grid.
 
 ## Test Results
 
 The CNN made 147 fewer errors on the 10,000-image MNIST test set. Open **Model details** using the info icon to see the metrics for the models currently loaded.
 
-| Model | Accuracy | Errors | Macro F1 | Confusion matrix |
-| --- | ---: | ---: | ---: | --- |
-| CNN | 98.92% | 108 | 98.91% | [View](cm/CNN/cm_CNN.png) |
-| MLP | 97.39% | 261 | 97.38% | [View](cm/MLP/cm_MLP.png) |
+| Metric | CNN | MLP |
+| --- | ---: | ---: |
+| Accuracy | 98.92% | 97.39% |
+| Errors | 108 | 261 |
+| Macro F1 | 98.91% | 97.38% |
+| Confusion matrix | ![CNN confusion matrix](cm/CNN/cm_CNN.png) | ![MLP confusion matrix](cm/MLP/cm_MLP.png) |
+
+Each matrix row shows the actual digit and each column shows the predicted digit. The CNN read a 3 as a 5 once. The MLP made that mistake 11 times.
 
 ## Run Locally
 
