@@ -1,3 +1,4 @@
+from pathlib import Path
 from sklearn.metrics import accuracy_score, classification_report, f1_score, precision_score, recall_score, confusion_matrix
 import torch
 import matplotlib.pyplot as plt
@@ -34,7 +35,10 @@ def evaluation(dataset, model, modelName, device):
     plt.title(f"Confusion Matrix for MNIST {modelName}")
     plt.ylabel("Actual")
     plt.xlabel("Predicted")
-    plt.savefig(f"cm\\{modelName}\\cm_{modelName}.png", dpi=400)
-    print(f"Figure saved at cm\\{modelName} as cm_{modelName}.png")
+    output = Path("cm") / modelName / f"cm_{modelName}.png"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(output, dpi=400)
+    plt.close()
+    print(f"Figure saved at {output}")
 
     return compiledReport   

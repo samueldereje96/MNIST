@@ -28,7 +28,9 @@ def getMNISTDataset(batchSize = 64):
     trainSize = int(0.8 * len(trainData))
     valSize = int(0.2 * len(trainData))
 
-    trainSubset, valSubset = random_split(trainData, [trainSize, valSize])
+    trainSubset, valSubset = random_split(
+        trainData, [trainSize, valSize], generator=torch.Generator().manual_seed(42)
+    )
     # Then, we will load all of our  data using our dataloader
     trainDataLoader = DataLoader(
         dataset = trainSubset,

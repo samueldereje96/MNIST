@@ -3,12 +3,12 @@ import torch.nn as nn
 
 def trainCNN(trainDataset, valDataset, model, lossFunction, optimizer, EPOCH, device):
     for epoch in range (EPOCH):
+        model.train()
+        trainLossTotal = 0
+        correctTrain = 0
+        totalTrain = 0
         for x, y in trainDataset:
             x, y = x.to(device), y.to(device)
-            model.train()
-            trainLossTotal = 0
-            correctTrain = 0
-            totalTrain = 0
 
             prediction = model(x)
             loss = lossFunction(prediction, y)
@@ -44,7 +44,7 @@ def trainCNN(trainDataset, valDataset, model, lossFunction, optimizer, EPOCH, de
         avgValLoss = valTotalLoss / totalVal
         valAccuracy = correctVal / totalVal
 
-        print(f"{epoch + 1}/{EPOCH}: Train Loss: {avgTrainLoss:.4f}, Train Accuracy: {trainAccuracy:.4f} | Val Loss: {avgValLoss:.4f}, Val Accuarcy: {valAccuracy:.4f}")
+        print(f"{epoch + 1}/{EPOCH}: Train Loss: {avgTrainLoss:.4f}, Train Accuracy: {trainAccuracy:.4f} | Val Loss: {avgValLoss:.4f}, Val Accuracy: {valAccuracy:.4f}")
 
 
 

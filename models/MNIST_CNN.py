@@ -13,13 +13,15 @@ class CNNModel(nn.Module):
         self.layer5 = nn.Linear(16, 10)
         self.flatten = nn.Flatten()
     
-    def forward(self, x):
+    def features(self, x):
         # layer -> Relu -> pooling
         x = self.layer1(x)
         x = F.relu(x)
         x = F.max_pool2d(x, kernel_size = 2) # This converts our 28*28 to 14 * 14
         x = self.layer2(x)
-        x = F.relu(x)
+        return F.relu(x)
+
+    def classify(self, x):
         x = F.max_pool2d(x, kernel_size = 2)
         x = self.flatten(x)
         x = self.layer3(x)
@@ -29,6 +31,9 @@ class CNNModel(nn.Module):
         x = self.layer5(x)
 
         return x
+
+    def forward(self, x):
+        return self.classify(self.features(x))
 
 def getCNNModel():
     return CNNModel()
