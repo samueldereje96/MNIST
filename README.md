@@ -19,7 +19,13 @@ Choose **Sample → Disagreements** to explore the 286 test images where these m
 
 Start drawing to replace the sample. The label disappears and predictions update after each stroke. Use **Undo** to restore the previous drawing or sample. Dark mode switches the canvas to white ink on a black grid.
 
-## Try a disagreement\n\n1. Open the [live demo](https://mnist-digit-recognition.vercel.app/) and choose **Sample → Disagreements**.\n2. Compare the two predicted digits with the MNIST label. Look at the probability assigned to the correct digit by each model.\n3. Draw over the sample and watch the predictions change. Select **Undo** to return to the labeled example.\n\n## Test Results
+## Try a disagreement
+
+1. Open the [live demo](https://mnist-digit-recognition.vercel.app/) and choose **Sample → Disagreements**.
+2. Compare the two predicted digits with the MNIST label. Look at the probability assigned to the correct digit by each model.
+3. Draw over the sample and watch the predictions change. Select **Undo** to return to the labeled example.
+
+## Test Results
 
 The CNN made 147 fewer errors on the 10,000-image MNIST test set. Open **Model details** using the info icon to see the metrics for the models currently loaded.
 
@@ -88,4 +94,6 @@ Serve `web/dist` from the root of a static site. The browser build uses the same
 
 The maps explain the winning class scores before softmax. Each map uses its own color scale. The probabilities describe how the model distributes its confidence across digits, and handwritten inputs can differ from the test set.
 
-Both models train for 10 epochs using Adam with a learning rate of 0.001 and batches of 64. A seeded split assigns 48,000 images to training and 12,000 to validation. Results can vary across hardware and runs.\n\nFor the implementation, start with the [CNN](models/MNIST_CNN.py), [MLP](models/MNIST_MLP.py), and [evaluation code](utils/evaluation.py). The [browser exporter](runs/export_browser.py) prepares the static demo after training.
+Both models train for 10 epochs using Adam with a learning rate of 0.001 and batches of 64. A seeded split assigns 48,000 images to training and 12,000 to validation. Results can vary across hardware and runs.
+
+For the implementation, start with the [CNN](models/MNIST_CNN.py), [MLP](models/MNIST_MLP.py), and [evaluation code](utils/evaluation.py). The [browser exporter](runs/export_browser.py) prepares the static demo after training.
